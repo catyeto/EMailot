@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>邮点多 Web V3.10 · AI 调研 Agent 与批量邮件工作台</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 左侧导航栏 -->
+    <aside class="sidebar">
+      <div class="brand">
+        <img src="/static/icons/icon128.png" alt="邮点多" class="brand-logo" />
+        <div>
+          <div class="brand-name">邮点多</div>
+          <div class="brand-version">Web V3.10 · Anti-Debug & Strict</div>
+        </div>
+      </div>
+
+      <button class="btn-compose" id="btn-new-mail" type="button">
+        <span>＋</span> 新建群发邮件
+      </button>
+
+      <nav class="nav-menu">
+        <button class="nav-item active" data-view="workspace" type="button">
+          <span class="nav-icon">✉️</span> 写信工作台
+        </button>
+        <button class="nav-item" data-view="research" type="button">
+          <span class="nav-icon">🤖</span> AI调研Agent与爬虫
+        </button>
+        <button class="nav-item" data-view="drafts" type="button">
+          <span class="nav-icon">📝</span> 草稿箱
+          <span class="badge" id="badge-drafts">0</span>
+        </button>
+        <button class="nav-item" data-view="sent" type="button">
+          <span class="nav-icon">📤</span> 已发送
+          <span class="badge" id="badge-sent">0</span>
+        </button>
+        <button class="nav-item" data-view="inbox" type="button">
+          <span class="nav-icon">📥</span> 收件箱
+          <span class="badge" id="badge-inbox">0</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer-wrap">
+        <div class="sidebar-footer">
+          <div class="status-dot" id="bridge-dot"></div>
+          <span id="bridge-status">正在检测本地服务...</span>
+        </div>
+        <div class="bridge-actions">
+          <button class="btn btn-secondary btn-xs" id="btn-retry-bridge" type="button">↻ 重连</button>
+          <button class="btn btn-secondary btn-xs" id="btn-open-folder" type="button">📂 后端目录</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- 主内容区 -->
+    <main class="main-content">
+      <!-- ==================== 视图 1：写信工作台 ==================== -->
+      <section class="view active" id="view-workspace">
+        <header class="view-header">
+          <div>
+            <h1>写信工作台</h1>
+            <p class="subtitle">支持所见即所得 / HTML 源代码双模式、格式检查与 AI 样式排版</p>
+          </div>
+          <div class="header-actions">
+            <button class="btn btn-ghost" id="btn-save-draft" type="button">保存草稿</button>
+            <button class="btn btn-secondary" id="btn-preview" type="button">预览首封</button>
+            <button class="btn btn-primary" id="btn-send-batch" type="button">🚀 开始批量发送</button>
+          </div>
+        </header>
+
+        <!-- 顶部折叠模块 1：发件邮箱（内置企业微信配置教程） -->
+        <details class="drawer card" id="drawer-settings">
+          <summary class="drawer-summary">
+            <div class="summary-left">
+              <span>⚙️ 发件邮箱</span>
+              <span class="summary-pill" id="sender-summary-pill">未配置发件邮箱</span>
+            </div>
+            <span class="drawer-hint">点击展开 / 收起设置与教程</span>
+          </summary>
+          <div class="drawer-body">
+            <div class="tutorial-box">
+              <div class="tutorial-title">📖 企业微信邮箱（腾讯企业邮）配置教程</div>
+              <ol class="tutorial-steps">
+                <li>登录腾讯企业邮箱网页端：<a href="https://exmail.qq.com/login" target="_blank" rel="noopener">https://exmail.qq.com/login</a></li>
+                <li>进入右上角 <b>「设置」→「客户端设置」</b>，开启并生成/修改 <b>客户端专用密码</b>（切勿直接填写登录密码）。</li>
+                <li>在 <b>「收发信设置」</b> 中开启 <b>IMAP/SMTP 服务</b>，并按需修改 <b>邮件转发配置</b>，保存后即可发信与同步收件箱。</li>
+              </ol>
+            </div>
+
+            <div class="form-grid">
+              <div class="form-group">
+                <label>发件邮箱</label>
+                <input type="email" id="cfg-email" placeholder="name@yourcompany.com" />
+              </div>
+              <div class="form-group">
+                <label>发件人显示名</label>
+                <input type="text" id="cfg-sender-name" placeholder="上海镜影信息科技有限公司" />
+              </div>
+              <div class="form-group">
+                <label>客户端专用密码（非登录密码）</label>
+                <input type="password" id="cfg-auth" placeholder="在企业微信邮箱设置中生成" />
+              </div>
+              <div class="form-group">
+                <label>发送间隔（秒）</label>
+                <input type="number" id="cfg-interval" value="10" min="0" />
+              </div>
+              <div class="form-group">
+                <label>SMTP 服务器</label>
+                <input type="text" id="cfg-smtp" value="smtp.exmail.qq.com" />
+              </div>
+              <div class="form-group">
+                <label>IMAP 服务器（收件箱/退信）</label>
+                <input type="text" id="cfg-imap" value="imap.exmail.qq.com" />
+              </div>
+            </div>
+            <div style="margin-top:14px; display:flex; justify-content:flex-end;">
+              <button class="btn btn-primary btn-sm" id="btn-save-settings" type="button">保存邮箱设置</button>
+            </div>
+          </div>
+        </details>
+
+        <!-- 顶部一体化模块 2：收件人表格 -->
+        <div class="card contacts-unified-card" id="contacts-module">
+          <div class="contacts-module-header">
+            <div class="summary-left">
+              <span class="module-title">📊 收件人表格 <span class="badge" id="badge-contacts">0</span></span>
+              <span class="muted-text" id="contacts-preview-hint">支持 .xlsx / .xls / .csv / .tsv</span>
+            </div>
+            <div class="contacts-quick-actions">
+              <button class="btn btn-secondary btn-sm" id="btn-export-tpl" type="button">⬇ 导出模板</button>
+              <label class="btn btn-primary btn-sm file-btn">
+                ⬆ 导入表格
+                <input type="file" id="table-file-input" accept=".xlsx,.xls,.csv,.tsv,.json,.txt" hidden />
+              </label>
+              <button class="btn btn-ghost btn-sm" id="btn-clear-contacts" type="button">清空</button>
+              <button class="btn btn-secondary btn-sm" id="btn-toggle-contacts-expand" type="button">↕ 展开全部</button>
+            </div>
+          </div>
+          <div class="table-scroll contacts-table-scroll" id="contacts-table-scroll">
+            <table id="contacts-table">
+              <thead></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 核心发信卡片（含可视化 / HTML源代码双模式 + AI排版助手 + 格式检查） -->
+        <div class="card compose-card">
+          <div class="field-row">
+            <label for="mail-subject">邮件主题</label>
+            <input type="text" id="mail-subject" placeholder="例如：内窥镜AI+合作意向｜镜影信息科技" />
+          </div>
+
+          <div class="var-bar">
+            <span class="var-bar-label">点击插入变量：</span>
+            <div id="var-chips" class="var-chips"></div>
+          </div>
+
+          <!-- AI HTML 邮件排版与样式助手（折叠抽屉） -->
+          <details class="sub-drawer" id="drawer-ai-html">
+            <summary class="sub-drawer-summary">
+              <span>✨ AI 邮件 HTML 样式排版助手（支持导出网页提示词 / 直接 API 生成 / 报错回喂修改）</span>
+              <span class="muted-text">点击展开</span>
+            </summary>
+            <div class="sub-drawer-body">
+              <div class="ai-html-row">
+                <div class="form-group" style="flex:1; min-width:170px;">
+                  <label>选择 HTML 邮件视觉风格</label>
+                  <select id="ai-html-style" class="styled-select">
+                    <option value="商务极简风（白底灰边、清爽层级、重点加粗）">商务极简风（清爽专业）</option>
+                    <option value="医疗科技蓝（深靛蓝顶栏、临床数据卡片、专业可信）">医疗科技蓝（MedTech 专业）</option>
+                    <option value="正式公函风（居中标题、严谨段落间距、底部签章区）">正式公函风（端庄严谨）</option>
+                    <option value="现代卡片风（柔和灰底+纯白圆角卡片+亮点标签）">现代卡片风（高颜值 SaaS）</option>
+                    <option value="产品推介风（醒目主标+核心卖点双列+行动按钮）">产品推介风（营销转化）</option>
+                  </select>
+                </div>
+                <div class="form-group" style="flex:2; min-width:260px;">
+                  <label>补充排版要求（留空则直接对当前正文进行美化）</label>
+                  <input type="text" id="ai-html-req" placeholder="例如：重点突出注册证和临床医院资源，保留原有空格与换行，底部联系方式左对齐" />
+                </div>
+              </div>
+              <div class="ai-html-actions">
+                <button class="btn btn-secondary btn-sm" id="btn-export-html-prompt" type="button">📋 导出提示词（去网页端生成）</button>
+                <button class="btn btn-primary btn-sm" id="btn-gen-html-api" type="button">✨ 直接调用 API 生成 HTML</button>
+                <button class="btn btn-secondary btn-sm" id="btn-paste-html-back" type="button">📥 粘贴外部 HTML 到源代码</button>
+              </div>
+              <!-- 迭代修改 / 报错回喂区 -->
+              <div class="revise-box">
+                <input type="text" id="ai-html-feedback" placeholder="不满意或检查出错？输入修改意见（例如：字体太小、把绿色改成深蓝色、修复报错标签）..." />
+                <button class="btn btn-secondary btn-sm" id="btn-export-revise-prompt" type="button">📋 导出修改提示词</button>
+                <button class="btn btn-primary btn-sm" id="btn-revise-html-api" type="button">🔧 喂给模型修改</button>
+              </div>
+            </div>
+          </details>
+
+          <!-- 编辑器顶部工具栏 + 模式切换 -->
+          <div class="editor-toolbar">
+            <div class="mode-switch">
+              <button type="button" class="mode-btn active" id="btn-mode-visual">👁️ 可视化</button>
+              <button type="button" class="mode-btn" id="btn-mode-source">&lt;/&gt; 源代码</button>
+            </div>
+            <span class="divider"></span>
+            <div id="visual-tools" class="visual-tools">
+              <button type="button" data-cmd="bold" title="加粗"><b>B</b></button>
+              <button type="button" data-cmd="italic" title="斜体"><i>I</i></button>
+              <button type="button" data-cmd="underline" title="下划线"><u>U</u></button>
+              <span class="divider"></span>
+              <label class="color-picker" title="文字颜色">
+                <span>A</span>
+                <input type="color" id="fore-color" value="#1e293b" />
+              </label>
+              <label class="color-picker" title="高亮背景">
+                <span>底</span>
+                <input type="color" id="hilite-color" value="#fff3bf" />
+              </label>
+              <span class="divider"></span>
+              <select id="font-size-select" title="字号">
+                <option value="3">正常字号</option>
+                <option value="4">较大标题</option>
+                <option value="2">小号备注</option>
+              </select>
+              <span class="divider"></span>
+              <button type="button" data-cmd="insertUnorderedList" title="项目列表">• 列表</button>
+              <button type="button" data-cmd="justifyLeft" title="左对齐">左</button>
+              <button type="button" data-cmd="justifyCenter" title="居中">中</button>
+              <label class="toolbar-file-btn" title="插入本地图片">
+                🖼️ 插图
+                <input type="file" id="img-file-input" accept="image/*" hidden />
+              </label>
+              <button type="button" id="btn-insert-img-url" title="插入网络图片链接">🔗 图链</button>
+              <button type="button" data-cmd="removeFormat" title="清除格式">清除</button>
+            </div>
+            <button type="button" class="btn-lint" id="btn-lint-html" title="检查 HTML 标签闭合、邮件客户端兼容性与变量占位符">✅ 检查格式</button>
+          </div>
+
+          <!-- 可视化编辑区 -->
+          <div id="editor-body" class="editor-body" contenteditable="true">呈公司负责人：
+
+您好！
+
+在这里直接输入正文，或切换上方「&lt;/&gt; 源代码」直接编辑 HTML，也可展开「✨ AI 邮件 HTML 样式排版助手」生成精美商务信件。</div>
+
+          <!-- HTML 源代码编辑区 -->
+          <textarea id="editor-source" class="editor-source" hidden spellcheck="false" placeholder="在此直接编写或粘贴 HTML 邮件源代码..."></textarea>
+
+          <!-- HTML 格式检查结果栏 -->
+          <div id="html-lint-result" class="lint-result" hidden></div>
+        </div>
+      </section>
+
+      <!-- ==================== 视图 2：AI 调研 Agent 与爬虫 ==================== -->
+      <section class="view" id="view-research">
+        <header class="view-header">
+          <div>
+            <h1>AI 调研 Agent 与公司邮箱爬虫</h1>
+            <p class="subtitle">大模型配置已收纳为设置抽屉；支持多轮 Agent 调研去重、网页端提示词导出、自定义爬虫词条与实时 Console</p>
+          </div>
+          <div class="header-actions">
+            <button class="btn btn-secondary" id="btn-export-research-xlsx" type="button">⬇ 导出 Excel (.xlsx)</button>
+            <button class="btn btn-secondary" id="btn-export-research-csv" type="button">⬇ 导出 CSV</button>
+            <button class="btn btn-primary" id="btn-import-to-contacts" type="button">📥 一键导入发件表格</button>
+          </div>
+        </header>
+
+        <!-- 大模型配置折叠抽屉 -->
+        <details class="drawer card" id="drawer-llm-config">
+          <summary class="drawer-summary">
+            <div class="summary-left">
+              <span>⚙️ 大模型配置（DeepSeek / OpenAI 兼容中转站）</span>
+              <span class="summary-pill" id="llm-summary-pill">未配置 API Key</span>
+            </div>
+            <span class="drawer-hint">点击展开 / 收起 API 参数</span>
+          </summary>
+          <div class="drawer-body">
+            <div class="form-grid">
+              <div class="form-group">
+                <label>API Base URL</label>
+                <input type="text" id="llm-base" value="https://api.deepseek.com" placeholder="https://api.deepseek.com 或中转站地址" />
+              </div>
+              <div class="form-group">
+                <label>选择模型（支持拉取中转站模型）</label>
+                <div style="display:flex; gap:6px;">
+                  <select id="llm-model-select" class="styled-select" style="flex:1;">
+                    <option value="deepseek-chat">deepseek-chat (64K)</option>
+                    <option value="deepseek-reasoner">deepseek-reasoner (64K)</option>
+                    <option value="gpt-4o-mini">gpt-4o-mini (128K)</option>
+                    <option value="gpt-4o">gpt-4o (128K)</option>
+                    <option value="claude-3-5-sonnet-20241022">claude-3-5-sonnet (200K)</option>
+                    <option value="qwen-plus">qwen-plus (128K)</option>
+                    <option value="gemini-2.5-flash">gemini-2.5-flash (1M)</option>
+                    <option value="__custom__">自定义模型名称...</option>
+                  </select>
+                  <button class="btn btn-secondary btn-sm" id="btn-fetch-models" type="button" title="从当前 API Base 拉取可用模型">🔄 拉取</button>
+                </div>
+              </div>
+              <div class="form-group">
+                <label>当前调用模型名（可手动微调）</label>
+                <input type="text" id="llm-model" value="deepseek-chat" placeholder="deepseek-chat / gpt-4o-mini 等" />
+              </div>
+              <div class="form-group">
+                <label>模型上下文上限（Tokens，用于计算余额度）</label>
+                <input type="number" id="llm-ctx-limit" value="64000" min="4000" step="1000" />
+              </div>
+              <div class="form-group" style="grid-column: span 2;">
+                <label>API Key（供调研 Agent 与 AI 邮件排版共用）</label>
+                <input type="password" id="llm-key" placeholder="sk-..." />
+              </div>
+            </div>
+            <div style="margin-top:12px; display:flex; justify-content:flex-end;">
+              <button class="btn btn-primary btn-sm" id="btn-save-llm" type="button">保存大模型配置</button>
+            </div>
+          </div>
+        </details>
+
+        <!-- 模式切换 Tabs：专用调研 Agent vs 传统爬虫 -->
+        <div class="research-tabs">
+          <button class="rtab active" data-rtab="agent" type="button">🤖 专用调研 Agent（多轮对话 + 去重核查）</button>
+          <button class="rtab" data-rtab="crawler" type="button">🕷️ 传统爬虫（自定义词条 + 空表格导入 + Console）</button>
+        </div>
+
+        <!-- 子面板 A：专用调研 Agent 框架 -->
+        <div class="card rtab-panel active" id="rtab-agent">
+          <!-- Agent 调研配置条 -->
+          <div class="agent-config-bar">
+            <div class="cfg-item">
+              <label>单轮数量</label>
+              <input type="number" id="agent-count" value="10" min="1" max="50" style="width:72px;" />
+            </div>
+            <div class="cfg-item">
+              <label>已有表格核查策略</label>
+              <select id="agent-check-mode" class="styled-select">
+                <option value="dedup">严格去重（只找新公司，拦截重复）</option>
+                <option value="verify">核查/矫正已有（严禁新增，允许修改/清空错字段）</option>
+                <option value="clean">删除/清洗表格（严禁新增，支持删除指定公司）</option>
+                <option value="both">核查 + 删除 + 拓展（全功能）</option>
+              </select>
+            </div>
+            <div class="cfg-item" style="flex:1; min-width:200px;">
+              <label>输出字段（逗号分隔）</label>
+              <input type="text" id="agent-fields" value="公司,官网,email,cc,联系人,主营业务,备注" />
+            </div>
+            <button class="btn btn-ghost btn-sm" id="btn-clear-chat" type="button">🗑️ 清空对话</button>
+          </div>
+
+          <div class="mode-hint-bar" id="agent-mode-hint">当前策略：严格去重 — 只允许新增未出现在表格中的公司，代码层自动拦截重复公司。</div>
+
+          <!-- Agent 工具调用配置条（联网 + Playwright 真实浏览器） -->
+          <div class="agent-tools-bar" id="agent-tools-bar">
+            <label class="inline-check" title="开启后大模型可自主决定何时搜索网页、打开官网或操控 Playwright 浏览器">
+              <input type="checkbox" id="chk-agent-tools" checked />
+              <span><b>🔧 启用工具调用</b></span>
+            </label>
+            <label class="inline-check" title="允许调用 Bing 搜索与轻量静态网页抓取（免登录、无需 Playwright）">
+              <input type="checkbox" id="chk-agent-web-tools" checked />
+              <span>🌐 联网搜索/网页抓取</span>
+            </label>
+            <label class="inline-check" title="允许调用 Playwright 持久化 Chrome/Edge 浏览器执行打开/点击/输入/滚动及企查查等站点查询">
+              <input type="checkbox" id="chk-agent-browser-tools" checked />
+              <span>🖥️ 真实浏览器 (Playwright)</span>
+            </label>
+            <label class="inline-check" title="单轮对话最多连续执行多少次工具调用（批量找 10 家建议设 8-12 步）">
+              <span>最大步数</span>
+              <input type="number" id="agent-max-steps" value="8" min="1" max="16" class="mini-num-input" />
+            </label>
+            <label class="inline-check" title="开启后，遇到疑似额度耗尽提示时也会暂停等你人工确认（防止误判跳过）">
+              <input type="checkbox" id="chk-agent-pause-quota" />
+              <span>疑似额度也暂停</span>
+            </label>
+            <span class="summary-pill" id="agent-tools-status-pill">检测工具中...</span>
+            <button type="button" class="btn btn-secondary btn-xs" id="btn-agent-open-browser" style="flex:none;" title="打开 Playwright 持久化浏览器（可提前登录企查查/爱企查/天眼查，或实时观看 Agent 操作）">🔑 打开浏览器</button>
+          </div>
+
+          <!-- 上下文窗口与余额度指示条 -->
+          <div class="context-meter" id="agent-context-bar">
+            <div class="context-meter-top">
+              <span id="ctx-model-tag">🧠 当前模型：<strong>deepseek-chat</strong></span>
+              <span id="ctx-msg-count">有效上下文：<strong>0 / 10</strong> 条消息</span>
+              <span id="ctx-table-ref" class="muted-text">引用名单：结果表 0 家 · 发件表 0 家</span>
+              <label class="inline-check" style="font-size:11.5px; color:#475569;" title="取消勾选后，Agent 去重模式将不再把「写信工作台」收件人表格里的公司算作已有公司">
+                <input type="checkbox" id="chk-include-contacts-dedup" checked />
+                <span>含发件表去重</span>
+              </label>
+              <span id="ctx-balance-text">上下文余额：<strong class="ctx-ok">100.0%</strong> (已用 0 / 64,000 tokens)</span>
+            </div>
+            <div class="context-bar-track">
+              <div class="context-bar-fill" id="ctx-bar-fill" style="width: 0%;"></div>
+            </div>
+          </div>
+
+          <!-- 多轮历史对话区 -->
+          <div class="agent-chat-box" id="agent-chat-box">
+            <div class="chat-msg assistant">
+              <div class="chat-role">🤖 调研 Agent</div>
+              <div class="chat-bubble">你好！我是你的专属企业调研 Agent。我会参考下方表格中已有的公司名单（自动去重或核查补全），并在多轮对话中记住你的行业偏好。你可以直接发消息调用 API，或点击「导出提示词」去外部网页端 LLM 使用再粘贴回来！</div>
+            </div>
+          </div>
+
+          <!-- 快捷对话提示芯片 -->
+          <div class="prompt-chips">
+            <span class="muted-text">快捷提示：</span>
+            <button type="button" class="chip agent-quick" data-prompt="帮我调研中国做电子支气管镜和电子鼻咽喉镜的医疗器械厂家，重点找出官网和公开商务邮箱。">内窥镜厂家调研</button>
+            <button type="button" class="chip agent-quick" data-prompt="基于上轮表格中已有的公司，帮我再补充 10 家不重复的新企业，不要重复已有公司。">继续补充不重复企业</button>
+            <button type="button" class="chip agent-quick" data-prompt="请先搜索并打开「示例公司A」的官网，点击「联系我们」查找公开商务邮箱和电话；如需要也可查爱企查核验。">浏览器核查单家公司</button>
+            <button type="button" class="chip agent-quick" data-prompt="只核查和矫正当前表格内已有的公司，修正错误官网或邮箱（无法确认的邮箱请用 clear_fields 清空），严禁新增任何新公司。">矫正表格(不新增)</button>
+            <button type="button" class="chip agent-quick" data-prompt="帮我清洗表格：删除所有既没有邮箱也没有明确主营业务的公司，或者重复出现的公司，严禁新增任何新公司。">删除无效/重复公司</button>
+            <button type="button" class="chip agent-quick" data-prompt="帮我筛选华东地区的目标企业，并按合作匹配度在备注里给出优先级说明。">华东地区筛选</button>
+          </div>
+
+          <!-- 输入与发送/导出提示词栏 -->
+          <div class="agent-input-area">
+            <textarea id="agent-input" rows="2" placeholder="输入调研指令，例如：找 10 家欧洲或东南亚的内窥镜代理商，附官网和商务邮箱..."></textarea>
+            <div class="agent-btn-row">
+              <div class="agent-btn-left">
+                <button class="btn btn-secondary btn-sm" id="btn-polish-agent-prompt" type="button" title="调用已配置的大模型把你的口语指令润色成结构清晰、带模式约束的精准提示词">✨ 润色提示词</button>
+                <button class="btn btn-ghost btn-sm" id="btn-undo-polish" type="button" hidden title="还原润色前的原始输入">↩ 还原</button>
+                <button class="btn btn-secondary btn-sm" id="btn-export-agent-prompt" type="button">📋 导出提示词（去网页端用）</button>
+                <button class="btn btn-secondary btn-sm" id="btn-import-web-llm" type="button">📥 导入/粘贴 JSON 结果</button>
+              </div>
+              <div style="display:flex; gap:8px; align-items:center;">
+                <button class="btn btn-ghost btn-sm" id="btn-stop-agent" type="button" hidden>⏹ 停止 Agent</button>
+                <button class="btn btn-primary btn-sm" id="btn-send-agent" type="button">🚀 发送给 Agent 执行</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 子面板 B：传统爬虫（自定义词条 + 空表格导入 + 实时 Console） -->
+        <div class="card rtab-panel" id="rtab-crawler">
+          <!-- 抽屉 1：目标公司列表与自定义模糊搜索词条（可一键收起） -->
+          <details class="sub-drawer crawler-drawer" id="drawer-crawler-search" open>
+            <summary class="sub-drawer-summary crawler-drawer-summary">
+              <div class="summary-left">
+                <span>🔎 1. 目标公司列表与自定义模糊搜索词条</span>
+                <span class="summary-pill" id="crawler-search-summary">待爬 0 家 · 4 条词条</span>
+              </div>
+              <span class="drawer-hint">点击展开 / 收起搜索框</span>
+            </summary>
+            <div class="sub-drawer-body">
+              <div class="crawler-top-grid">
+                <!-- 左：输入公司名单或导入空表格 -->
+                <div class="crawler-col">
+                  <div class="col-header" style="flex-wrap:wrap; gap:6px;">
+                    <span class="section-title">目标公司列表</span>
+                    <div style="display:flex; gap:5px; flex-wrap:wrap;">
+                      <button class="btn btn-secondary btn-xs" id="btn-load-from-research" type="button" style="flex:none;" title="直接把下方「调研/爬虫结果总表」里的公司载入爬虫">📋 载入结果总表</button>
+                      <button class="btn btn-secondary btn-xs" id="btn-load-from-contacts" type="button" style="flex:none;" title="直接把「写信工作台」收件人表格里的公司载入爬虫">📨 载入发件表格</button>
+                      <label class="btn btn-secondary btn-xs file-btn" style="flex:none;">
+                        ⬆ 导入文件 (.xlsx/.csv/.json)
+                        <input type="file" id="crawler-file-input" accept=".xlsx,.xls,.csv,.tsv,.json,.txt" hidden />
+                      </label>
+                    </div>
+                  </div>
+                  <textarea id="crawl-input" rows="5" placeholder="每行一个公司名称（或 公司名,官网URL）：&#10;示例公司A&#10;示例公司B&#10;也可点上方按钮直接载入表格或导入 Excel/CSV/JSON 文件"></textarea>
+                  <div class="muted-text" id="crawler-file-hint" style="margin-top:4px;">未导入表格，将按上方文本框逐行爬取。</div>
+                </div>
+
+                <!-- 右：自由定制模糊爬虫词条 -->
+                <div class="crawler-col">
+                  <div class="col-header" style="flex-wrap:wrap; gap:6px;">
+                    <span class="section-title">自定义模糊词条（用 <code>|</code> 写多个模糊词）</span>
+                    <div style="display:flex; gap:5px;">
+                      <button class="btn btn-ghost btn-xs" id="btn-reset-rules" type="button" style="flex:none;" title="恢复为高命中率多模糊词默认模板">↺ 推荐词条</button>
+                      <button class="btn btn-secondary btn-xs" id="btn-add-rule" type="button" style="flex:none;">＋ 添加词条</button>
+                    </div>
+                  </div>
+                  <div id="crawler-rules-list" class="rules-list"></div>
+                  <div class="muted-text">提示：如 <code>联系我们 | 邮箱 | contact | mailto</code> 会自动先找官网并深挖联系页，再用多个模糊词轮流检索。</div>
+                </div>
+              </div>
+            </div>
+          </details>
+
+          <!-- 抽屉 2：多站点选择、纯净登录态与每日免费额度自动轮换（可一键收起） -->
+          <details class="sub-drawer crawler-drawer" id="drawer-crawler-sites" open>
+            <summary class="sub-drawer-summary crawler-drawer-summary">
+              <div class="summary-left">
+                <span>🌐 2. 爬取站点、纯净登录态与免费额度轮换</span>
+                <span class="summary-pill" id="crawler-sites-summary">已启用 1 个站点</span>
+                <span class="summary-pill" id="browser-engine-badge">检测浏览器引擎...</span>
+              </div>
+              <span class="drawer-hint">点击展开 / 收起站点配置</span>
+            </summary>
+            <div class="sub-drawer-body">
+              <div class="col-header" style="margin-bottom:6px; justify-content:flex-end;">
+                <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                  <button class="btn btn-secondary btn-xs" id="btn-check-browser" type="button" style="flex:none;">↻ 检测引擎</button>
+                  <button class="btn btn-ghost btn-xs" id="btn-close-browser" type="button" style="flex:none;" title="关闭登录窗口或 Playwright 浏览器并保存 Cookie">🛑 关闭浏览器/保存登录态</button>
+                  <button class="btn btn-ghost btn-xs" id="btn-reset-quotas" type="button" style="flex:none;">↺ 重置今日额度</button>
+                </div>
+              </div>
+              <div id="crawler-sites-list" class="sites-list"></div>
+              <div class="sites-options">
+                <label class="inline-check"><input type="checkbox" id="chk-auto-rotate" checked /> 额度用完 / 未登录 / 触发验证时自动切换下一站点</label>
+                <label class="inline-check"><input type="checkbox" id="chk-stop-on-email" checked /> 拿到邮箱后跳过后续站点（取消勾选则会继续补全缺失字段）</label>
+                <label class="inline-check" title="当官网是 Vue/React 等前端渲染导致静态抓取抓不到邮箱时，自动调用 Playwright 渲染补抓"><input type="checkbox" id="chk-js-fallback" /> 官网静态抓不到时用浏览器动态渲染兜底</label>
+              </div>
+              <div class="muted-text" id="browser-install-tip" style="margin-top:6px;">提示：点「🔑 纯净登录」会用本机原生 Chrome/Edge（零调试模式，不触发企查查“请关闭调试模式”拦截）打开登录；<b>登录完成后请先关闭该登录窗口保存 Cookie</b>，再开始批量爬取。</div>
+            </div>
+          </details>
+
+          <!-- 启动操作栏 -->
+          <div style="margin-top:10px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <button class="btn btn-secondary btn-xs" id="btn-toggle-crawler-drawers" type="button" style="flex:none;">↕ 一键收起搜索配置</button>
+              <span class="muted-text">自动解码 Bing 跳转链接、深挖官网联系页与 mailto 邮箱，日志写入「核验日志」列。</span>
+            </div>
+            <div style="display:flex; gap:8px;">
+              <button class="btn btn-ghost btn-sm" id="btn-stop-crawl" type="button" disabled>⏹ 停止爬取</button>
+              <button class="btn btn-primary btn-sm" id="btn-run-crawl" type="button">🕷️ 开始按词条批量爬取</button>
+            </div>
+          </div>
+
+          <!-- 实时爬虫 Console 控制台 -->
+          <div class="console-wrap">
+            <div class="console-header">
+              <span>💻 爬虫实时搜索 Console</span>
+              <div style="display:flex; gap:6px;">
+                <button class="btn btn-ghost btn-xs" id="btn-copy-console" type="button" style="color:#cbd5e1;">复制日志</button>
+                <button class="btn btn-ghost btn-xs" id="btn-clear-console" type="button" style="color:#cbd5e1;">清空</button>
+              </div>
+            </div>
+            <pre id="crawler-console" class="crawler-console">[就绪] 等待启动爬虫任务。启动后将在此实时显示每条模糊检索词、解码后的真实官网、联系页深挖与邮箱提取过程...</pre>
+          </div>
+        </div>
+
+        <!-- 统一调研 / 爬虫结果表 -->
+        <div class="card">
+          <div class="contacts-module-header" style="margin-bottom:10px;">
+            <div class="summary-left">
+              <span class="section-title">📋 调研 / 爬虫结果总表（<span id="research-count">0</span> 条）</span>
+              <span class="muted-text" id="research-stats-hint">单元格可直接点击输入、修改、删除并自动保存</span>
+            </div>
+            <div class="contacts-quick-actions">
+              <button class="btn btn-secondary btn-xs" id="btn-add-research-row" type="button" style="flex:none;">＋ 新增一行</button>
+              <button class="btn btn-secondary btn-xs" id="btn-add-research-col" type="button" style="flex:none;">＋ 新增列</button>
+              <label class="btn btn-secondary btn-xs file-btn" style="flex:none;" title="支持直接选择 .xlsx / .xls / .csv / .tsv / .json 文件导入到结果总表">
+                ⬆ 导入表格/JSON
+                <input type="file" id="research-file-input" accept=".xlsx,.xls,.csv,.tsv,.json,.txt" hidden />
+              </label>
+              <button class="btn btn-secondary btn-xs" id="btn-send-research-to-crawler" type="button" style="flex:none;" title="将本表公司一键送到传统爬虫补全邮箱/官网/字段">🕷️ 送去爬虫</button>
+              <button class="btn btn-ghost btn-xs" id="btn-clear-research" type="button" style="flex:none;">清空结果表</button>
+            </div>
+          </div>
+          <div class="table-scroll" style="max-height:320px;">
+            <table id="research-table">
+              <thead></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 视图 3：草稿箱 ==================== -->
+      <section class="view" id="view-drafts">
+        <header class="view-header">
+          <div>
+            <h1>草稿箱</h1>
+            <p class="subtitle">自动保存于浏览器本地，随时点击继续编辑</p>
+          </div>
+        </header>
+        <div id="drafts-list" class="list-container"></div>
+      </section>
+
+      <!-- ==================== 视图 4：已发送 ==================== -->
+      <section class="view" id="view-sent">
+        <header class="view-header">
+          <div>
+            <h1>已发送记录</h1>
+            <p class="subtitle">记录每次批量发送的收件人、抄送人与成功/失败状态</p>
+          </div>
+          <button class="btn btn-ghost" id="btn-clear-sent" type="button">清空记录</button>
+        </header>
+        <div id="sent-list" class="list-container"></div>
+      </section>
+
+      <!-- ==================== 视图 5：收件箱 ==================== -->
+      <section class="view" id="view-inbox">
+        <header class="view-header">
+          <div>
+            <h1>收件箱（含退信检测）</h1>
+            <p class="subtitle">通过本地服务同步企业微信邮箱最新来信</p>
+          </div>
+          <button class="btn btn-primary" id="btn-refresh-inbox" type="button">↻ 同步收件箱</button>
+        </header>
+        <div id="inbox-list" class="list-container"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 预览弹窗 -->
+  <div class="modal-backdrop" id="preview-modal" hidden>
+    <div class="modal">
+      <div class="modal-header">
+        <h3>首封邮件渲染预览</h3>
+        <button class="btn btn-ghost btn-sm" id="btn-close-preview" type="button">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="preview-meta" id="preview-meta"></div>
+        <div class="preview-content" id="preview-content"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 通用提示词导出 / 粘贴解析弹窗 -->
+  <div class="modal-backdrop" id="prompt-modal" hidden>
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="prompt-modal-title">导出提示词</h3>
+        <button class="btn btn-ghost btn-sm" id="btn-close-prompt-modal" type="button">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="subtitle" id="prompt-modal-desc" style="margin-bottom:10px;"></p>
+        <textarea id="prompt-modal-text" rows="12" style="font-family:Consolas, monospace; font-size:12.5px;"></textarea>
+        <div style="margin-top:12px; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <label class="btn btn-secondary btn-sm file-btn" id="prompt-modal-file-label" hidden>
+              📂 选择 JSON / CSV / Excel 文件
+              <input type="file" id="prompt-modal-file-input" accept=".json,.csv,.tsv,.txt,.xlsx,.xls" hidden />
+            </label>
+            <span class="muted-text" id="prompt-modal-file-name"></span>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button class="btn btn-secondary btn-sm" id="btn-prompt-modal-copy" type="button">📋 一键复制</button>
+            <button class="btn btn-primary btn-sm" id="btn-prompt-modal-confirm" type="button" hidden>✅ 解析并导入</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 右下角悬浮球：全新辨识度形象「邮宝」飞翼信封小信使 -->
+  <div class="pet-wrapper" id="pet-wrapper">
+    <div class="pet-bubble" id="pet-bubble">嗨！我是邮宝，点我看进度和 Token~</div>
+    <div class="pet-panel" id="pet-panel" hidden>
+      <div class="pet-panel-header">
+        <span>🕊️ 邮宝 · 任务与 Token 监视器</span>
+        <button class="btn btn-ghost btn-xs" id="btn-close-pet" type="button" style="flex:none;">✕</button>
+      </div>
+      <div class="pet-section">
+        <div class="pet-label">当前任务：<strong id="pet-task-name">空闲待命中</strong></div>
+        <div class="progress-bar" style="margin-top:6px;"><div class="progress-fill" id="pet-progress-fill"></div></div>
+        <div class="pet-sub" id="pet-task-detail">暂无进行中的发送、爬虫或 LLM 任务</div>
+      </div>
+      <div class="pet-section">
+        <div class="pet-label">🧠 对话上下文余额：<strong id="pet-ctx-balance">100%</strong></div>
+      </div>
+      <div class="pet-section pet-tokens">
+        <div class="pet-label" style="display:flex; justify-content:space-between; align-items:center;">
+          <span>🪙 LLM Token 累计消耗</span>
+          <button class="btn btn-ghost btn-xs" id="btn-reset-tokens" type="button" style="flex:none;">清零</button>
+        </div>
+        <div class="token-grid">
+          <div><span>输入</span><strong id="tk-prompt">0</strong></div>
+          <div><span>输出</span><strong id="tk-completion">0</strong></div>
+          <div><span>总计</span><strong id="tk-total">0</strong></div>
+        </div>
+      </div>
+    </div>
+
+    <button class="pet-mascot idle" id="pet-ball" type="button" title="点击展开任务进度与 Token 统计">
+      <!-- 原创 SVG 飞翼信封小信使「邮宝」 -->
+      <svg class="mascot-svg" viewBox="0 0 110 110" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="petBody" x1="20" y1="30" x2="90" y2="95" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#4C6EF5"/>
+            <stop offset="100%" stop-color="#5F3DC4"/>
+          </linearGradient>
+          <linearGradient id="petCap" x1="30" y1="10" x2="80" y2="35" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#364FC7"/>
+            <stop offset="100%" stop-color="#7048E8"/>
+          </linearGradient>
+          <filter id="petShadow" x="0" y="0" width="110" height="110">
+            <feDropShadow dx="0" dy="5" stdDeviation="4" flood-color="#3B5BDB" flood-opacity="0.32"/>
+          </filter>
+        </defs>
+        <!-- 左翼 -->
+        <g class="pet-wing left-wing">
+          <path d="M24 58 C8 48, 4 62, 14 70 C8 74, 14 82, 26 76 Z" fill="#FFFFFF" stroke="#4C6EF5" stroke-width="2.5" stroke-linejoin="round"/>
+        </g>
+        <!-- 右翼 -->
+        <g class="pet-wing right-wing">
+          <path d="M86 58 C102 48, 106 62, 96 70 C102 74, 96 82, 84 76 Z" fill="#FFFFFF" stroke="#4C6EF5" stroke-width="2.5" stroke-linejoin="round"/>
+        </g>
+        <!-- 发光小天线 -->
+        <line x1="55" y1="18" x2="55" y2="8" stroke="#20C997" stroke-width="3" stroke-linecap="round"/>
+        <circle class="pet-antenna-dot" cx="55" cy="7" r="4.5" fill="#20C997" stroke="#FFFFFF" stroke-width="1.5"/>
+        <!-- 主体：圆润信封小信使 -->
+        <g filter="url(#petShadow)">
+          <rect x="22" y="34" width="66" height="54" rx="18" fill="url(#petBody)"/>
+          <!-- 白色脸部屏幕 -->
+          <rect x="29" y="42" width="52" height="34" rx="12" fill="#FFFFFF"/>
+          <!-- 信封折痕装饰 -->
+          <path d="M25 80 L55 92 L85 80" stroke="#748FFC" stroke-width="2" stroke-linecap="round" opacity="0.6"/>
+        </g>
+        <!-- 邮差小帽 -->
+        <path d="M31 36 C33 21, 77 21, 79 36 Z" fill="url(#petCap)"/>
+        <rect x="27" y="33" width="56" height="6" rx="3" fill="#20C997"/>
+        <circle cx="55" cy="27" r="4.5" fill="#FFD43B"/>
+        <!-- 灵动眼睛 -->
+        <g class="pet-eyes-group">
+          <ellipse cx="44" cy="56" rx="4.2" ry="5" fill="#1E293B"/>
+          <circle cx="45.5" cy="54" r="1.6" fill="#FFFFFF"/>
+          <ellipse cx="66" cy="56" rx="4.2" ry="5" fill="#1E293B"/>
+          <circle cx="67.5" cy="54" r="1.6" fill="#FFFFFF"/>
+        </g>
+        <!-- 腮红 -->
+        <ellipse cx="36" cy="63" rx="4" ry="2.2" fill="#FFA8A8" opacity="0.8"/>
+        <ellipse cx="74" cy="63" rx="4" ry="2.2" fill="#FFA8A8" opacity="0.8"/>
+        <!-- 微笑 -->
+        <path d="M49 63 Q55 69 61 63" stroke="#3B5BDB" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+      </svg>
+      <span class="pet-badge" id="pet-badge">空闲</span>
+    </button>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
